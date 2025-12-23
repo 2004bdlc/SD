@@ -20,6 +20,8 @@ public class BQueue<T> {
         this.l.lock();
         try {
             
+        } catch(Exception e){
+
         }
     };
 }

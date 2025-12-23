@@ -32,10 +32,46 @@ java {
     }
 }
 
-application {
-    // Define the main class for the application.
-    mainClass = 'server.App'
+// --- TAREFA 1: Criar o Executável do Servidor ---
+task ServerJar(type: Jar) {
+    archiveBaseName.set('AppServer')
+    archiveVersion.set('') 
+    
+    manifest {
+        attributes 'Main-Class': 'AppServer'
+    }
+
+    from sourceSets.main.output
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+// --- TAREFA 1: Criar o Executável do Servidor ---
+task ClientJar(type: Jar) {
+    archiveBaseName.set('AppClient')
+    archiveVersion.set('') 
+    
+    manifest {
+        attributes 'Main-Class': 'AppClient'
+    }
+
+    from sourceSets.main.output
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+build.dependsOn(ServerJar,ClientJar)
+
+// application {
+//     // Define the main class for the application.
+//     mainClass = 'server.App'
+// }
 
 tasks.named('test') {
     // Use JUnit Platform for unit tests.

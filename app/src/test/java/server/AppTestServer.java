@@ -6,9 +6,9 @@ package server;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-class AppTest {
+class AppTestServer {
     @Test void appHasAGreeting() {
-        App classUnderTest = new App();
+        AppServer classUnderTest = new AppServer();
         assertNotNull(classUnderTest.getGreeting(), "app should have a greeting");
     }
 }
