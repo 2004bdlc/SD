@@ -1,4 +1,4 @@
-package server.utility;
+package utility;
 
 import java.util.LinkedList;
 import java.util.Queue;
