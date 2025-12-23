@@ -1,4 +1,4 @@
-package server.utility;
+package utility;
 
 import java.util.LinkedList;
 import java.util.Queue;
@@ -20,6 +20,8 @@ public class BQueue<T> {
         this.l.lock();
         try {
             
+        } catch(Exception e){
+
         }
     };
 }
