@@ -1,4 +1,4 @@
-package bussiness_logic;
+package components;
 
 public class Evento {
     
