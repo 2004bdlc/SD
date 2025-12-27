@@ -1,9 +1,9 @@
-package bussiness_logic;
+package components;
 
 import java.util.List;
 
 public interface GestaoVendas {
-    void adicionarVenda(String name, Double price, int quantity);
+    boolean adicionarVenda(String name, Double price, int quantity);
 
     int autenticar(String username, String password);
 
