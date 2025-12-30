@@ -16,13 +16,42 @@ public class BQueue<T> {
         this.cond = this.l.newCondition();
     }
 
-    public void add (T element) {
+    public boolean add(T element) {
         this.l.lock();
         try {
-            
-        } catch(Exception e){
-
+            this.info.add(element);
+            if (this.info.size() == 1) this.cond.signalAll();
+            this.l.unlock();
+            return true;
+        }
+        catch (Exception e) {
+            return false;
         }
     };
+
+    public T get() throws InterruptedException{
+        this.l.lock();
+        try {
+            T elem = this.info.poll();
+            while (elem == null) {
+                this.cond.await();
+                elem = this.info.poll();
+            }
+            return elem;
+        }
+        finally {
+            this.l.unlock();
+        }
+    } 
+
+    public int size() {
+        this.l.lock();
+        try {
+            return this.info.size();
+        }
+        finally{
+            this.l.unlock();
+        }
+    }
 }
 
