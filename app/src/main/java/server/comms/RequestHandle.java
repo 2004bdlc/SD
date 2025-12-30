@@ -9,8 +9,8 @@ import java.util.concurrent.locks.ReentrantLock;
 
 import javax.swing.text.StyledEditorKit.BoldAction;
 
-import components.Evento;
-import components.GestaoVendas;
+import bussiness_logic.Evento;
+import bussiness_logic.GestaoVendas;
 import utility.AInteger;
 
 public class RequestHandle implements Runnable {

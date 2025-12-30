@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
 
-import components.Evento;
+import bussiness_logic.Evento;
 import utility.BQueue;
 
 

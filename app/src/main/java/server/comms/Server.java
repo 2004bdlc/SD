@@ -3,7 +3,7 @@ package server.comms;
 import java.net.ServerSocket;
 import java.net.Socket;
 
-import components.GestaoVendas;
+import bussiness_logic.GestaoVendas;
 import utility.BQueue;
 
 public class Server {

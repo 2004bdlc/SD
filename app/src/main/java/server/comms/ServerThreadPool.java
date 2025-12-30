@@ -1,7 +1,7 @@
 package server.comms;
 
 
-import components.GestaoVendas;
+import bussiness_logic.GestaoVendas;
 import utility.AInteger;
 import utility.BQueue;
 

@@ -9,9 +9,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
-import components.GestaoVendas;
+
+import bussiness_logic.Evento;
+import bussiness_logic.GestaoVendas;
 import utility.BQueue;
-import components.Evento;
 
 public class GestaoInfoStub implements GestaoVendas {
     private final DataOutputStream dos;
