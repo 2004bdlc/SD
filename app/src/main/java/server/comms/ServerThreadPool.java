@@ -13,10 +13,11 @@ public class ServerThreadPool implements Runnable {
     BQueue<Request> requests;
     GestaoVendas gestao;
 
-    public ServerThreadPool(int threads_max,BQueue<Request> requests) {
+    public ServerThreadPool(int threads_max,BQueue<Request> requests, GestaoVendas g) {
         this.max_threads = threads_max;
         n_threads= new AInteger(0);
         this.requests = requests;
+        this.gestao = g;
     }
 
     public void run() {

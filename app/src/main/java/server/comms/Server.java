@@ -3,6 +3,7 @@ package server.comms;
 import java.net.ServerSocket;
 import java.net.Socket;
 
+import components.GestaoVendas;
 import utility.BQueue;
 
 public class Server {
@@ -13,10 +14,10 @@ public class Server {
     public Server() throws Exception {
         ss = new ServerSocket(12345);
         requests = new BQueue<>();
-        thread_pool = new ServerThreadPool(20,requests);
+        thread_pool = new ServerThreadPool(20,requests, new GestaoVendasImpl());
     }
 
-    public void start() throws Exception{
+    public void start(int D,int S) throws Exception{
         
         Thread pool = new Thread(thread_pool);
         pool.start();
