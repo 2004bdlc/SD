@@ -66,6 +66,15 @@ task ClientJar(type: Jar) {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
+// --- UI: Executar a Interface do Utilizador ---
+task RunUI(type: JavaExec) {
+    group = "application"
+    description = "Executa a Interface do Utilizador"
+
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'user_interface.UserInterface'
+}
+
 build.dependsOn(ServerJar,ClientJar)
 
 // application {
@@ -77,3 +86,8 @@ tasks.named('test') {
     // Use JUnit Platform for unit tests.
     useJUnitPlatform()
 }
+
+run {
+    standardInput = System.in
+}
+
