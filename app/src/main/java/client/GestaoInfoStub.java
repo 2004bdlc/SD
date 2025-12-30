@@ -239,6 +239,50 @@ public class GestaoInfoStub implements GestaoVendas {
         return eventos;
     }
 
+    public boolean vendasSimultaneas(String p1, String p2){
+            
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            DataOutputStream argsOut = new DataOutputStream(baos);
+
+            writeString(argsOut, p1);
+            writeString(argsOut, p2);
+            argsOut.flush();
+
+            byte[] response = sendAndReceive("vendasSimultaneas", baos.toByteArray());
+
+            DataInputStream resIn = new DataInputStream(new ByteArrayInputStream(response));
+
+            return resIn.readBoolean();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+            
+        
+    }
+
+    public String vendasConsecutivas(int n){
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            DataOutputStream argsOut = new DataOutputStream(baos);
+
+            argsOut.writeInt(n);
+            argsOut.flush();
+
+            byte[] response = sendAndReceive("vendasConsecutivas", baos.toByteArray());
+
+            DataInputStream resIn = new DataInputStream(new ByteArrayInputStream(response));
+
+            return readStringInternal(resIn);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+
+
+    }
+
     
 
 }

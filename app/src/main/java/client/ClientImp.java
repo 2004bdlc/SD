@@ -72,4 +72,11 @@ public class ClientImp {
         return stub.getEventosFiltrados(products, lastDays);
     }
 
+    public boolean vendasSimultaneas(String p1, String p2){
+        return stub.vendasSimultaneas(p1, p2);
+    }
+
+    public String vendasConsecutivas(int n){
+        return stub.vendasConsecutivas(n);
+    }
 }
