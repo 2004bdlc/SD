@@ -59,12 +59,13 @@ public class GestaoVendasImpl implements GestaoVendas {
     }
 
     @Override
-    public void adicionarVenda(String name, double price, int quantity) {
+    public boolean adicionarVenda(String name, double price, int quantity) {
         currentLock.lock();
         try {
             currentDay.add(new Evento(name, price, quantity));
             getCondition(name).signalAll();
             consecutivasCondition.signalAll();
+            return true;
         } finally {
             currentLock.unlock();
         }
