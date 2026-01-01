@@ -30,8 +30,7 @@ public class Receiver implements Runnable {
         
         try {
             while(true) {
-                boolean r = this.in.readBoolean();
-                if (r) {
+                if (true) {
                     int n_request = this.in.readInt();
 
                     int size_type = this.in.readInt();

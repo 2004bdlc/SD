@@ -1,13 +1,14 @@
 package server.comms;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
-import javax.swing.text.StyledEditorKit.BoldAction;
 
 import bussiness_logic.Evento;
 import bussiness_logic.GestaoVendas;
@@ -114,6 +115,7 @@ public class RequestHandle implements Runnable {
                         this.request.l_out.unlock();
                     }
                     break;
+
                 case ("getEventosFiltrados") :
                     List<String> prods = new ArrayList<>();
                     int size = in.readInt();
@@ -122,20 +124,51 @@ public class RequestHandle implements Runnable {
                         prods.add(s);
                     }
                     List<Evento> r7 = this.gestao.getEventosFiltrados(prods,in.readInt());
+
                     this.request.l_out.lock();
                     try {
+                        int size_bytes=4;
                         request.out.writeInt(request.number);
-                        request.out.writeInt(8);
-                        request.out.writeInt(r7.size());
+                        ByteArrayOutputStream aux_bytes = new ByteArrayOutputStream();
+                        DataOutputStream aux_out = new DataOutputStream(aux_bytes);
                         for (Evento e : r7){
-                            //TODO e.write(request.out); 
+                            size_bytes += e.write(aux_out);
                         }
+                        request.out.writeInt(size_bytes);
+                        request.out.writeInt(r7.size());
+                        request.out.write(aux_bytes.toByteArray());
                         request.out.flush();
                     }
                     finally {
                         this.request.l_out.unlock();
                     }
                     break;
+                case("vendasConsecutivas") :
+                    String produto = this.gestao.vendasConsecutivas(in.readInt());
+                    this.request.l_out.lock();
+                    try {
+                        request.out.writeInt(request.number);
+                        request.out.writeInt(produto.length()+4);
+                        request.out.writeInt(produto.length());
+                        request.out.write(produto.getBytes());
+                        request.out.flush();
+                    }finally {
+                        this.request.l_out.unlock();
+                    }
+                    break;  
+                
+                case("vendasSucessivas") :
+                    boolean r8 = this.gestao.vendasSimultaneas(this.readString(in),this.readString(in));
+                    this.request.l_out.lock();
+                    try {
+                        request.out.writeInt(request.number);
+                        request.out.writeInt(1);
+                        request.out.writeBoolean(r);
+                        request.out.flush();
+                    }finally {
+                        this.request.l_out.unlock();
+                    }
+                    break;  
                 default:
                     break;
             }
