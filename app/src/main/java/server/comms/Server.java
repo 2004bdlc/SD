@@ -14,7 +14,7 @@ public class Server {
     public Server(int D,int S) throws Exception {
         ss = new ServerSocket(12345);
         requests = new BQueue<>();
-        thread_pool = new ServerThreadPool(20,requests, new GestaoVendasImpl(D));
+        thread_pool = new ServerThreadPool(20,requests, new GestaoVendasImpl(D,S));
     }
 
     public void start() throws Exception{
@@ -25,6 +25,7 @@ public class Server {
             Socket s = this.ss.accept();
 
             Thread t = new Thread(new Receiver(s, requests));
+            t.start();
 
         }
     }
