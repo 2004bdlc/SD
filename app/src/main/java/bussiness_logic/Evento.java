@@ -1,5 +1,6 @@
 package bussiness_logic;
 
+import java.io.DataOutputStream;
 import java.io.Serializable;
 
 public class Evento implements Serializable {
@@ -23,5 +24,14 @@ public class Evento implements Serializable {
 
     public int getQuantidade() {
         return quantidade;
+    }
+
+
+    public int write(DataOutputStream out) throws Exception {
+        out.writeInt(produto.length());
+        out.write(produto.getBytes());
+        out.writeDouble(preco);
+        out.writeInt(quantidade);
+        return 16+produto.length();
     }
 }
