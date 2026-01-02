@@ -16,30 +16,29 @@ public class GestaoVendasImpl implements GestaoVendas {
 
     private final Map<String, String> utilizadores = new HashMap<>();
 
+    private final int maxDias;
+    private int day;
+
     // Dia corrente
     private List<Evento> currentDay = new ArrayList<>();
-
-    // Dias anteriores
-    private final Deque<List<Evento>> previousDays = new ArrayDeque<>();
-
-    private final int maxDias;
-
     private final ReentrantLock currentLock = new ReentrantLock();
-
-    private final ReentrantReadWriteLock previousLock = new ReentrantReadWriteLock();
-
-    private final ReentrantReadWriteLock cacheLock = new ReentrantReadWriteLock();
-
     private final Condition consecutivasCondition = currentLock.newCondition();
     private final Map<String, Condition> productConditions = new HashMap<>();
-    private boolean dayEnded = false;
 
-    private Map<String, List<CacheEntry>> cache = new HashMap<>();
-    private Map<String, ReentrantLock> cacheLocks = new HashMap<>();
+    // Dias anteriores
+    private final CacheSerie previousDaysinCache;
+    private final Persistent previousDaysinDisk = new Persistent("file");
 
 
-    public GestaoVendasImpl(int maxDias) {
+    // Cache dos Resultados
+    private final ReentrantLock cacheLock = new ReentrantLock();
+    private Map<String,CacheEntry> cache = new HashMap<>();
+
+
+    public GestaoVendasImpl(int maxDias, int maxDiasinCache) {
         this.maxDias = maxDias;
+        this.previousDaysinCache = new CacheSerie(maxDiasinCache);
+        this.day = this.previousDaysinDisk.totalDays()+1;
     }
 
     @Override
@@ -74,23 +73,31 @@ public class GestaoVendasImpl implements GestaoVendas {
     // simula passagem de tempo
     public void novoDia() {
         currentLock.lock();
-        previousLock.writeLock().lock();
+        this.previousDaysinCache.getLock().lock();
+        this.cacheLock.lock();
         try {
-            dayEnded = true;
+            this.day++;
+            
             for (Condition c : productConditions.values()) {
                 c.signalAll();
             }
+
             consecutivasCondition.signalAll();
-            previousDays.addFirst(currentDay);
-            if (previousDays.size() > maxDias) {
-                previousDays.removeLast();
-            }
+
+            this.previousDaysinDisk.writeSerieInFile(currentDay);;
+            this.previousDaysinCache.clear();
+            this.cache.clear();
+
+
             currentDay = new ArrayList<>();
             productConditions.clear();
-            dayEnded = false;
+            
+
+
         } finally {
-            previousLock.writeLock().unlock();
             currentLock.unlock();
+            previousDaysinCache.getLock().unlock();
+            cacheLock.unlock();
         }
     }
 
@@ -99,23 +106,27 @@ public class GestaoVendasImpl implements GestaoVendas {
         int total = 0;
         try {
             Number result = checkCache("getQuantidadeVendas", name, lastDays);
+        
             if(result.intValue() < 0){
-                writeInCache("getQuantidadeVendas", name, lastDays, result);
-                previousLock.readLock().lock();
-                try {
-                    for (List<Evento> dia : diasAnteriores(lastDays)) {
-                        for (Evento e : dia) {
-                            if (e.getProduto().equals(name)) {
-                                total += e.getQuantidade();
-                            }
+                List<List<Evento>> aux = diasAnteriores(lastDays);
+                for (List<Evento> dia : aux) {
+                    for (Evento e : dia) {
+                        if (e.getProduto().equals(name)) {
+                            total += e.getQuantidade();
                         }
                     }
-                    return total;
-                } finally {
-                    previousLock.readLock().unlock();
-                    writeResultInCache("getQuantidadeVendas", name, lastDays, total);
                 }
+                writeResultInCacheEntry("getQuantidadeVendas", name, lastDays, total);
+                this.previousDaysinCache.getLock().lock();
+                try {
+                    this.previousDaysinCache.libertarUso(lastDays);
+                }
+                finally {
+                    this.previousDaysinCache.getLock().unlock();
+                }
+                return total;
             }
+
             else{
                 return result.intValue();
             }
@@ -128,24 +139,28 @@ public class GestaoVendasImpl implements GestaoVendas {
     public double getVolumeVendas(String name, int lastDays) {
         double total = 0;
         try {
-            Number result = checkCache("getVolumeVendas", name, lastDays);
+            Number result = checkCache("getQuantidadeVendas", name, lastDays);
+        
             if(result.doubleValue() < 0){
-                writeInCache("getVolumeVendas", name, lastDays, result);
-                previousLock.readLock().lock();
-                try {
-                    for (List<Evento> dia : diasAnteriores(lastDays)) {
-                        for (Evento e : dia) {
-                            if (e.getProduto().equals(name)) {
-                                total += e.getPreco() * e.getQuantidade();
-                            }
+                List<List<Evento>> aux = diasAnteriores(lastDays);
+                for (List<Evento> dia : aux) {
+                    for (Evento e : dia) {
+                        if (e.getProduto().equals(name)) {
+                            total += e.getPreco() * e.getQuantidade();
                         }
                     }
-                    return total;
-                } finally {
-                    previousLock.readLock().unlock();
-                    writeResultInCache("getVolumeVendas", name, lastDays, total);
                 }
+                writeResultInCacheEntry("getQuantidadeVendas", name, lastDays, total);
+                this.previousDaysinCache.getLock().lock();
+                try {
+                    this.previousDaysinCache.libertarUso(lastDays);
+                }
+                finally {
+                    this.previousDaysinCache.getLock().unlock();
+                }
+                return total;
             }
+
             else{
                 return result.doubleValue();
             }
@@ -159,25 +174,29 @@ public class GestaoVendasImpl implements GestaoVendas {
         double total = 0;
         int unidades = 0;
         try {
-            Number result = checkCache("getPrecoMedioVenda", name, lastDays);
+            Number result = checkCache("getQuantidadeVendas", name, lastDays);
+        
             if(result.doubleValue() < 0){
-                writeInCache("getPrecoMedioVenda", name, lastDays, result);
-                previousLock.readLock().lock();
-                try {
-                    for (List<Evento> dia : diasAnteriores(lastDays)) {
-                        for (Evento e : dia) {
-                            if (e.getProduto().equals(name)) {
-                                total += e.getPreco() * e.getQuantidade();
-                                unidades += e.getQuantidade();
-                            }
+                List<List<Evento>> aux = diasAnteriores(lastDays);
+                for (List<Evento> dia : aux) {
+                    for (Evento e : dia) {
+                        if (e.getProduto().equals(name)) {
+                            total += e.getPreco() * e.getQuantidade();
+                            unidades += e.getQuantidade();
                         }
                     }
-                    return unidades == 0 ? 0 : total / unidades;
-                } finally {
-                    previousLock.readLock().unlock();
-                    writeResultInCache("getPrecoMedioVenda", name, lastDays, unidades == 0 ? 0 : total / unidades);
                 }
+                writeResultInCacheEntry("getQuantidadeVendas", name, lastDays, unidades == 0 ? 0 : total / unidades);
+                this.previousDaysinCache.getLock().lock();
+                try {
+                    this.previousDaysinCache.libertarUso(lastDays);
+                }
+                finally {
+                    this.previousDaysinCache.getLock().unlock();
+                }
+                return unidades == 0 ? 0 : total / unidades;
             }
+
             else{
                 return result.doubleValue();
             }
@@ -192,21 +211,23 @@ public class GestaoVendasImpl implements GestaoVendas {
         try {
             Number result = checkCache("getPrecoMaximoVenda", name, lastDays);
             if(result.doubleValue() < 0){
-                writeInCache("getPrecoMaximoVenda", name, lastDays, result);
-                previousLock.readLock().lock();
-                try {
-                    for (List<Evento> dia : diasAnteriores(lastDays)) {
-                        for (Evento e : dia) {
-                            if (e.getProduto().equals(name)) {
-                                max = Math.max(max, e.getPreco());
-                            }
+                List<List<Evento>> aux = diasAnteriores(lastDays);
+                for (List<Evento> dia : aux) {
+                    for (Evento e : dia) {
+                        if (e.getProduto().equals(name)) {
+                            max = Math.max(max, e.getPreco());
                         }
                     }
-                    return max;
-                } finally {
-                    previousLock.readLock().unlock();
-                    writeResultInCache("getPrecoMaximoVenda", name, lastDays, max);
                 }
+                writeResultInCacheEntry("getQuantidadeVendas", name, lastDays,max);
+                this.previousDaysinCache.getLock().lock();
+                try {
+                    this.previousDaysinCache.libertarUso(lastDays);
+                }
+                finally {
+                    this.previousDaysinCache.getLock().unlock();
+                }
+                return max;
             }
             else{
                 return result.doubleValue();
@@ -218,33 +239,38 @@ public class GestaoVendasImpl implements GestaoVendas {
 
     @Override
     public List<Evento> getEventosFiltrados(List<String> products, int lastDays) {
-        previousLock.readLock().lock();
-        try {
-            Set<String> filtro = new HashSet<>(products);
-            List<Evento> res = new ArrayList<>();
+        List<List<Evento>> aux = diasAnteriores(lastDays);
+        
+        Set<String> filtro = new HashSet<>(products);
+        List<Evento> res = new ArrayList<>();
 
-            for (List<Evento> dia : diasAnteriores(lastDays)) {
-                for (Evento e : dia) {
-                    if (filtro.contains(e.getProduto())) {
-                        res.add(e);
-                    }
+        for (List<Evento> dia : aux) {
+            for (Evento e : dia) {
+                if (filtro.contains(e.getProduto())) {
+                    res.add(e);
                 }
             }
-            return res;
-        } finally {
-            previousLock.readLock().unlock();
         }
+        this.previousDaysinCache.getLock().lock();
+        try {
+            this.previousDaysinCache.libertarUso(lastDays);
+        }
+        finally {
+            this.previousDaysinCache.getLock().unlock();
+        }
+        return res;
     }
 
     @Override
     public boolean vendasSimultaneas(String p1, String p2) {
         currentLock.lock();
         try {
+            int aux = this.day;
             while (true) {
                 boolean hasP1 = hasProductInCurrentDay(p1);
                 boolean hasP2 = hasProductInCurrentDay(p2);
                 if (hasP1 && hasP2) return true;
-                if (dayEnded) return false;
+                if (aux < this.day) return false;
                 Condition cond = !hasP1 ? getCondition(p1) : getCondition(p2);
                 cond.await();
             }
@@ -259,9 +285,11 @@ public class GestaoVendasImpl implements GestaoVendas {
     public String vendasConsecutivas(int n) {
         currentLock.lock();
         try {
+            int aux = this.day;
             while (true) {
+                
                 String prod = getConsecutiveProduct(n);
-                if (prod != null || dayEnded) {
+                if (prod != null || aux < this.day) {
                     return prod;
                 }
                 consecutivasCondition.await();
@@ -295,96 +323,77 @@ public class GestaoVendasImpl implements GestaoVendas {
 
     private List<List<Evento>> diasAnteriores(int lastDays) {
         List<List<Evento>> res = new ArrayList<>();
-        Iterator<List<Evento>> it = previousDays.iterator();
-        int count = 0;
-        while (it.hasNext() && count < lastDays) {
-            res.add(it.next());
-            count++;
+
+        this.previousDaysinCache.getLock().lock();
+        try {
+            for (int i = 1; i <= lastDays; i++) {
+                List<Evento> serie = this.previousDaysinCache.getFromCache(i);
+                if (serie == null) {
+                    serie = this.previousDaysinDisk.readSerieInFile(i);
+                    this.previousDaysinCache.addToCache(i, serie);
+                } 
+                res.add(serie);
+            }
+            return res;
         }
-        return res;
+        finally {
+            this.previousDaysinCache.getLock().unlock();
+        }
     }
 
     private Number checkCache(String request, String name, int lastDays) throws InterruptedException {
-        cacheLock.readLock().lock();
+        cacheLock.lock();
+        CacheEntry entry = null;
         try {
-            List<CacheEntry> entries = cache.get(name);
-            ReentrantLock listLock = cacheLocks.get(name);
-            Number result = -2;
-            if(entries != null) {
-                listLock.lock();
-                cacheLock.readLock().unlock();
-                result = -1;
-                CacheEntry aux = null;
-                for (CacheEntry entry : entries) {
-                    if (entry.getRequest().equals(request) && entry.getLastDays() == lastDays) {
-                        result = entry.getResult();
-                        aux = entry;
-                        break;
-                    }
-                }
-                if(aux != null && result == null) {
-                    ReentrantLock entryLock = aux.getLock();
-                    entryLock.lock();
-                    listLock.unlock();
-                    try {
-                        while(result == null) {
-                            aux.getCondition().await();
-                            result = aux.getResult();
-                        }
-                        return result;
-                    } finally {
-                        entryLock.unlock();
-                    }
-                }
-                else{
-                    listLock.unlock();
-                }
+            entry = cache.get(request+name+lastDays);
+            if (entry != null) {
+                entry.getLock().lock();
             }
             else {
-                cacheLock.readLock().unlock();
+                cache.put(request+name+lastDays,new CacheEntry(null, request, name, lastDays));
+                return -1;
             }
-            return result;
-        } finally {
         }
-    }
-
-    private void writeInCache(String request, String name, int lastDays, Number result) {
-        cacheLock.writeLock().lock();
-        if(result.equals(-2)){
-            cache.put(name, new ArrayList<>());
-            cacheLocks.put(name, new ReentrantLock());
+        finally {
+            cacheLock.unlock();
         }
-        List<CacheEntry> entries = cache.get(name);
-        ReentrantLock listLock = cacheLocks.get(name);
-        listLock.lock();
-        cacheLock.writeLock().unlock();
-        entries.add(new CacheEntry(null, request, lastDays));
-        listLock.unlock();
-    }
 
-    private void writeResultInCache(String request, String name, int lastDays, Number result) {
-        cacheLock.readLock().lock();
         try {
-            List<CacheEntry> entries = cache.get(name);
-            ReentrantLock listLock = cacheLocks.get(name);
-            listLock.lock();
-            cacheLock.readLock().unlock();
-            for (CacheEntry entry : entries) {
-                if (entry.getRequest().equals(request) && entry.getLastDays() == lastDays) {
-                    ReentrantLock entryLock = entry.getLock();
-                    entryLock.lock();
-                    listLock.unlock();
-                    try {
-                        entry.setResult(result);
-                        entry.getCondition().signalAll();
-                    } finally {
-                        entryLock.unlock();
-                    }
-                    return;
-                }
+            Number r = entry.getResult();
+            while (r == null) {
+                entry.getCondition().await();
+                r = entry.getResult();
             }
-            listLock.unlock();
-        } finally {
+            return r;
+        }
+        finally {
+            entry.getLock().unlock();
+        }
+        
+    }
+
+    private void writeResultInCacheEntry(String request, String name, int lastDays, Number result) {
+       cacheLock.lock();
+        CacheEntry entry = null;
+        try {
+            entry = cache.get(request+name+lastDays);
+            if (entry != null) {
+                entry.getLock().lock();
+            }
+            else {
+                return;
+            }
+        }
+        finally {
+            cacheLock.unlock();
+        }
+
+        try {
+            entry.setResult(result);
+            entry.getCondition().signalAll();
+        }
+        finally {
+            entry.getLock().unlock();
         }
     }
 }

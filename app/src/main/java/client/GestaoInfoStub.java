@@ -83,7 +83,7 @@ public class GestaoInfoStub implements GestaoVendas {
     }
 
     @Override
-    public boolean adicionarVenda(String name, Double price, int quantity){
+    public boolean adicionarVenda(String name, double price, int quantity){
         try {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             DataOutputStream argsOut = new DataOutputStream(baos);

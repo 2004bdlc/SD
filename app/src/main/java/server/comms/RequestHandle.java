@@ -163,7 +163,7 @@ public class RequestHandle implements Runnable {
                     try {
                         request.out.writeInt(request.number);
                         request.out.writeInt(1);
-                        request.out.writeBoolean(r);
+                        request.out.writeBoolean(r8);
                         request.out.flush();
                     }finally {
                         this.request.l_out.unlock();
