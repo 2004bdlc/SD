@@ -4,6 +4,7 @@ import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.io.IOException;
 import java.net.Socket;
 import java.util.HashMap;
 import java.util.List;
@@ -36,7 +37,6 @@ public class ClientImp {
 
             Thread tReceiver = new Thread(receiver);
             tReceiver.start();
-            tReceiver.join();
         } catch (Exception e){
             e.getMessage();
             e.printStackTrace();
@@ -78,5 +78,14 @@ public class ClientImp {
 
     public String vendasConsecutivas(int n){
         return stub.vendasConsecutivas(n);
+    }
+
+    public void fecharCliente() {
+        try {
+            this.s.close();
+        }
+        catch (IOException e) {
+            System.out.println("Wtf happened ???");
+        }
     }
 }

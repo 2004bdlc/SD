@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.Lock;
@@ -209,7 +210,7 @@ public class GestaoInfoStub implements GestaoVendas {
         try {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             DataOutputStream argsOut = new DataOutputStream(baos);
-            
+
             argsOut.writeInt(products.size());
             for (String prod : products) {
                 writeString(argsOut, prod);
@@ -221,6 +222,9 @@ public class GestaoInfoStub implements GestaoVendas {
 
             DataInputStream resIn = new DataInputStream(new ByteArrayInputStream(response));
             
+            boolean r = resIn.readBoolean();
+            
+            if (!r) return new ArrayList<>();
             int numEventos = resIn.readInt();
             
             for (int i = 0; i < numEventos; i++) {

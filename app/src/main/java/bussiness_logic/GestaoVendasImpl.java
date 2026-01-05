@@ -14,6 +14,9 @@ import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 public class GestaoVendasImpl implements GestaoVendas {
 
+    //TODO acrescentar
+    private ReentrantReadWriteLock global_Lock = new ReentrantReadWriteLock(); // para poder fazer um novoDia quando n houver operaçoes a serem feitas 
+
     private final Map<String, String> utilizadores = new HashMap<>();
 
     private final int maxDias;
@@ -27,7 +30,7 @@ public class GestaoVendasImpl implements GestaoVendas {
 
     // Dias anteriores
     private final CacheSerie previousDaysinCache;
-    private final Persistent previousDaysinDisk = new Persistent("file");
+    private final Persistent previousDaysinDisk = new Persistent("/home/bdlc2004/3ano/SD/SD/app/src/main/java/file");
 
 
     // Cache dos Resultados
@@ -39,17 +42,21 @@ public class GestaoVendasImpl implements GestaoVendas {
         this.maxDias = maxDias;
         this.previousDaysinCache = new CacheSerie(maxDiasinCache);
         this.day = this.previousDaysinDisk.totalDays()+1;
+        System.out.println("Numero de dias: " + this.day);
     }
 
     @Override
     public int autenticar(String username, String password) {
         currentLock.lock();
         try {
+            System.out.println("Checking User");
             String stored = utilizadores.get(username);
             if (stored == null) {
                 utilizadores.put(username, password);
+                System.out.println("Returning");
                 return 0;
             } else {
+                System.out.println("Returning");
                 return stored.equals(password) ? 0 : -1;
             }
         } finally {
@@ -104,6 +111,8 @@ public class GestaoVendasImpl implements GestaoVendas {
     @Override
     public int getQuantidadeVendas(String name, int lastDays) {
         int total = 0;
+        if (lastDays > maxDias) return -1;
+        if (lastDays > day-1) lastDays = day-1;
         try {
             Number result = checkCache("getQuantidadeVendas", name, lastDays);
         
@@ -131,6 +140,7 @@ public class GestaoVendasImpl implements GestaoVendas {
                 return result.intValue();
             }
         } catch (Exception e) {
+            e.printStackTrace();
             return -1;
         }
     }
@@ -138,8 +148,10 @@ public class GestaoVendasImpl implements GestaoVendas {
     @Override
     public double getVolumeVendas(String name, int lastDays) {
         double total = 0;
+        if (lastDays > maxDias) return -1;
+        if (lastDays > day-1) lastDays = day-1;
         try {
-            Number result = checkCache("getQuantidadeVendas", name, lastDays);
+            Number result = checkCache("getVolumeVendas", name, lastDays);
         
             if(result.doubleValue() < 0){
                 List<List<Evento>> aux = diasAnteriores(lastDays);
@@ -150,7 +162,7 @@ public class GestaoVendasImpl implements GestaoVendas {
                         }
                     }
                 }
-                writeResultInCacheEntry("getQuantidadeVendas", name, lastDays, total);
+                writeResultInCacheEntry("getVolumeVendas", name, lastDays, total);
                 this.previousDaysinCache.getLock().lock();
                 try {
                     this.previousDaysinCache.libertarUso(lastDays);
@@ -165,6 +177,7 @@ public class GestaoVendasImpl implements GestaoVendas {
                 return result.doubleValue();
             }
         } catch (Exception e) {
+            e.printStackTrace();
             return -1;
         }
     }
@@ -173,8 +186,10 @@ public class GestaoVendasImpl implements GestaoVendas {
     public double getPrecoMedioVenda(String name, int lastDays) {
         double total = 0;
         int unidades = 0;
+        if (lastDays > maxDias) return -1;
+        if (lastDays > day-1) lastDays = day-1;
         try {
-            Number result = checkCache("getQuantidadeVendas", name, lastDays);
+            Number result = checkCache("getPrecoMedioVenda", name, lastDays);
         
             if(result.doubleValue() < 0){
                 List<List<Evento>> aux = diasAnteriores(lastDays);
@@ -186,7 +201,7 @@ public class GestaoVendasImpl implements GestaoVendas {
                         }
                     }
                 }
-                writeResultInCacheEntry("getQuantidadeVendas", name, lastDays, unidades == 0 ? 0 : total / unidades);
+                writeResultInCacheEntry("getPrecoMedioVenda", name, lastDays, unidades == 0 ? 0 : total / unidades);
                 this.previousDaysinCache.getLock().lock();
                 try {
                     this.previousDaysinCache.libertarUso(lastDays);
@@ -201,6 +216,7 @@ public class GestaoVendasImpl implements GestaoVendas {
                 return result.doubleValue();
             }
         } catch (Exception e) {
+            e.printStackTrace();
             return -1;
         }
     }
@@ -208,6 +224,8 @@ public class GestaoVendasImpl implements GestaoVendas {
     @Override
     public double getPrecoMaximoVenda(String name, int lastDays) {
         double max = 0;
+        if (lastDays > maxDias) return -1;
+        if (lastDays > day-1) lastDays = day-1;
         try {
             Number result = checkCache("getPrecoMaximoVenda", name, lastDays);
             if(result.doubleValue() < 0){
@@ -219,7 +237,7 @@ public class GestaoVendasImpl implements GestaoVendas {
                         }
                     }
                 }
-                writeResultInCacheEntry("getQuantidadeVendas", name, lastDays,max);
+                writeResultInCacheEntry("getPrecoMaximoVenda", name, lastDays,max);
                 this.previousDaysinCache.getLock().lock();
                 try {
                     this.previousDaysinCache.libertarUso(lastDays);
@@ -233,12 +251,16 @@ public class GestaoVendasImpl implements GestaoVendas {
                 return result.doubleValue();
             }
         } catch (Exception e) {
+            e.printStackTrace();
             return -1;
         }
     }
 
     @Override
     public List<Evento> getEventosFiltrados(List<String> products, int lastDays) {
+
+        if (lastDays > maxDias) return new ArrayList<>();
+        if (lastDays > day-1) lastDays = day-1;
         List<List<Evento>> aux = diasAnteriores(lastDays);
         
         Set<String> filtro = new HashSet<>(products);
@@ -264,6 +286,7 @@ public class GestaoVendasImpl implements GestaoVendas {
     @Override
     public boolean vendasSimultaneas(String p1, String p2) {
         currentLock.lock();
+        System.out.println("Vendas Simultaneas");
         try {
             int aux = this.day;
             while (true) {
@@ -272,7 +295,9 @@ public class GestaoVendasImpl implements GestaoVendas {
                 if (hasP1 && hasP2) return true;
                 if (aux < this.day) return false;
                 Condition cond = !hasP1 ? getCondition(p1) : getCondition(p2);
+                System.out.println("Dormi");
                 cond.await();
+                System.out.println("Acordei");
             }
         } catch (InterruptedException e) {
             return false;
@@ -292,7 +317,9 @@ public class GestaoVendasImpl implements GestaoVendas {
                 if (prod != null || aux < this.day) {
                     return prod;
                 }
+                System.out.println("Consecutivas Dormi");
                 consecutivasCondition.await();
+                System.out.println("Consecutivas Acordei");
             }
         } catch (InterruptedException e) {
             return null;
@@ -329,9 +356,13 @@ public class GestaoVendasImpl implements GestaoVendas {
             for (int i = 1; i <= lastDays; i++) {
                 List<Evento> serie = this.previousDaysinCache.getFromCache(i);
                 if (serie == null) {
+                    System.out.println("N encontrei serie em cache T_T");
                     serie = this.previousDaysinDisk.readSerieInFile(i);
                     this.previousDaysinCache.addToCache(i, serie);
                 } 
+                else {
+                    System.out.println("Encontrei a serie em cache ^_^");
+                }
                 res.add(serie);
             }
             return res;
@@ -351,6 +382,7 @@ public class GestaoVendasImpl implements GestaoVendas {
             }
             else {
                 cache.put(request+name+lastDays,new CacheEntry(null, request, name, lastDays));
+                System.out.println("N encontrei na cache por isso eu vou calcular");
                 return -1;
             }
         }
@@ -361,9 +393,11 @@ public class GestaoVendasImpl implements GestaoVendas {
         try {
             Number r = entry.getResult();
             while (r == null) {
+                System.out.println("Encontrei uma reserva vou esperar o calculo");
                 entry.getCondition().await();
                 r = entry.getResult();
             }
+            System.out.println("Encontrei na cache");
             return r;
         }
         finally {

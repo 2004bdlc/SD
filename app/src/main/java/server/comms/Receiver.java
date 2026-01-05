@@ -32,7 +32,7 @@ public class Receiver implements Runnable {
             while(true) {
                 if (true) {
                     int n_request = this.in.readInt();
-
+                    System.out.println("Received a request");
                     int size_type = this.in.readInt();
                     byte[] type_bytes = this.in.readNBytes(size_type);
                     String type = new String(type_bytes);
@@ -41,12 +41,12 @@ public class Receiver implements Runnable {
                     byte[] info = this.in.readNBytes(size);
                     Request request = new Request(n_request, type, info, this.out,this.l_out);
                     this.requests.add(request);
+                    System.out.println("Request addded to buffer");
                 }
             }
         }
         catch(Exception e) {
-            if (e instanceof EOFException) System.out.println("End of File happened");
-            if (e instanceof IOException) System.out.println("Client closed");
+            System.out.println("Client closed");
         }
     }
 }

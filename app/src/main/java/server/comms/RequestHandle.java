@@ -37,6 +37,7 @@ public class RequestHandle implements Runnable {
     public void run() {
         try {
             DataInputStream in = new DataInputStream(new ByteArrayInputStream(this.request.args));
+            System.out.println(this.request.type);
             switch (this.request.type) {
                 case ("adicionarVenda"):
                     boolean r = this.gestao.adicionarVenda(this.readString(in),in.readDouble(),in.readInt());
@@ -52,15 +53,17 @@ public class RequestHandle implements Runnable {
                     break;  
                 case ("autenticar") :
                     int r2 = this.gestao.autenticar(this.readString(in),this.readString(in));
+                    System.out.println("Before lock");
                     this.request.l_out.lock();
                     try {
+                        System.out.println("Going to send result");
                         request.out.writeInt(request.number);
                         request.out.writeInt(4);
                         request.out.writeInt(r2);
                         request.out.flush();
                     }
                     finally {
-                        this.request.l_out.lock();
+                        this.request.l_out.unlock();
                     }
                     break;
                 case ("getQuantidadesVendas") :
@@ -89,7 +92,7 @@ public class RequestHandle implements Runnable {
                         this.request.l_out.unlock();
                     }
                     break;
-                case ("getPreçoMedioVenda") :
+                case ("getPrecoMedioVenda") :
                     double r5 = this.gestao.getPrecoMedioVenda(this.readString(in),in.readInt());
                     this.request.l_out.lock();
                     try {
@@ -102,7 +105,7 @@ public class RequestHandle implements Runnable {
                         this.request.l_out.unlock();
                     }
                     break;
-                case ("getPreçoMaximoVenda") :
+                case ("getPrecoMaximoVenda") :
                     double r6 = this.gestao.getPrecoMaximoVenda(this.readString(in),in.readInt());
                     this.request.l_out.lock();
                     try {
@@ -127,16 +130,23 @@ public class RequestHandle implements Runnable {
 
                     this.request.l_out.lock();
                     try {
-                        int size_bytes=4;
+                        int size_bytes=0;
                         request.out.writeInt(request.number);
                         ByteArrayOutputStream aux_bytes = new ByteArrayOutputStream();
                         DataOutputStream aux_out = new DataOutputStream(aux_bytes);
                         for (Evento e : r7){
                             size_bytes += e.write(aux_out);
                         }
-                        request.out.writeInt(size_bytes);
-                        request.out.writeInt(r7.size());
-                        request.out.write(aux_bytes.toByteArray());
+                        if (size_bytes != 0) {
+                            request.out.writeInt(size_bytes+1);
+                            request.out.writeBoolean(true);
+                            request.out.writeInt(r7.size());
+                            request.out.write(aux_bytes.toByteArray());
+                        }
+                        else {
+                            request.out.writeInt(1);
+                            request.out.writeBoolean(false);
+                        }
                         request.out.flush();
                     }
                     finally {
@@ -157,7 +167,7 @@ public class RequestHandle implements Runnable {
                     }
                     break;  
                 
-                case("vendasSucessivas") :
+                case("vendasSimultaneas") :
                     boolean r8 = this.gestao.vendasSimultaneas(this.readString(in),this.readString(in));
                     this.request.l_out.lock();
                     try {
@@ -170,6 +180,7 @@ public class RequestHandle implements Runnable {
                     }
                     break;  
                 default:
+                    System.out.println("Request n existe");
                     break;
             }
 
