@@ -40,8 +40,8 @@ public class CacheSerie {
     public void addToCache(int day,List<Evento> l) {
         if (cap_atual < max_cap) {
             this.series.put(day, l);
-            this.em_uso.put(day, 0);
-            this.em_uso.put(day,0);
+            this.em_uso.put(day, 1);
+            this.frequency.put(day,1);
         }
         else {
             List<Integer> aux = new ArrayList<>();
@@ -62,7 +62,7 @@ public class CacheSerie {
         }
     }
 
-    public void libertarUso(Integer last_days) {
+    public void libertarUso(int last_days) {
         for (int r = 1; r <= last_days; r++) {
             int aux = this.em_uso.get(r);
             this.em_uso.put(r, aux--);

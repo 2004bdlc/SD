@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.Lock;
@@ -13,6 +14,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import bussiness_logic.Evento;
 import bussiness_logic.GestaoVendas;
 import utility.BQueue;
+import utility.Utilitys;
 
 public class GestaoInfoStub implements GestaoVendas {
     private final DataOutputStream dos;
@@ -75,12 +77,12 @@ public class GestaoInfoStub implements GestaoVendas {
     }
 
     //isto depois vai para um utils
-    private String readStringInternal(DataInputStream in) throws IOException {
-        int size = in.readInt();
-        byte[] b = new byte[size];
-        in.readFully(b);
-        return new String(b);
-    }
+    // private String readStringInternal(DataInputStream in) throws IOException {
+    //     int size = in.readInt();
+    //     byte[] b = new byte[size];
+    //     in.readFully(b);
+    //     return new String(b);
+    // }
 
     @Override
     public boolean adicionarVenda(String name, double price, int quantity){
@@ -209,7 +211,7 @@ public class GestaoInfoStub implements GestaoVendas {
         try {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             DataOutputStream argsOut = new DataOutputStream(baos);
-            
+
             argsOut.writeInt(products.size());
             for (String prod : products) {
                 writeString(argsOut, prod);
@@ -221,10 +223,13 @@ public class GestaoInfoStub implements GestaoVendas {
 
             DataInputStream resIn = new DataInputStream(new ByteArrayInputStream(response));
             
+            boolean r = resIn.readBoolean();
+            
+            if (!r) return new ArrayList<>();
             int numEventos = resIn.readInt();
             
             for (int i = 0; i < numEventos; i++) {
-                String nomeProd = readStringInternal(resIn); 
+                String nomeProd = Utilitys.readString(resIn); 
                 double preco = resIn.readDouble();
                 int qtd = resIn.readInt();
                 
@@ -275,7 +280,12 @@ public class GestaoInfoStub implements GestaoVendas {
 
             DataInputStream resIn = new DataInputStream(new ByteArrayInputStream(response));
 
-            return readStringInternal(resIn);
+            String p = null;
+            Boolean r = resIn.readBoolean();
+            if (r) {
+                p = Utilitys.readString(resIn);
+            }
+            return p;
         } catch (Exception e) {
             e.printStackTrace();
             return null;

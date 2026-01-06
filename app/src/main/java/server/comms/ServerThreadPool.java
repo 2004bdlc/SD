@@ -24,9 +24,11 @@ public class ServerThreadPool implements Runnable {
         try {
             while (true) {
                 Request r = this.requests.get();
+                System.out.println("Pool got a request");
                 this.n_threads.waitWhileEqualsAndIncr(max_threads);
                 Thread t = new Thread(new RequestHandle(gestao, n_threads, r));
                 t.start();
+                System.out.println("A RequestHandler created and received a request");
             }
         }
         catch(Exception e) {
