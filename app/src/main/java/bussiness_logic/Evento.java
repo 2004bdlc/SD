@@ -47,4 +47,8 @@ public class Evento implements Serializable {
         return 16+produto.length();
     }
 
+    @Override
+    public String toString() {
+        return "Produto: " + produto + "; Preco: " + this.preco + "; Quantidade: " + this.quantidade;
+    }
 }

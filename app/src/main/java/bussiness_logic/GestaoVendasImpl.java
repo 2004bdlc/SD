@@ -30,7 +30,7 @@ public class GestaoVendasImpl implements GestaoVendas {
 
     // Dias anteriores
     private final CacheSerie previousDaysinCache;
-    private final Persistent previousDaysinDisk = new Persistent("file.txt");
+    private final Persistent previousDaysinDisk = new Persistent("../../file.txt");
 
 
     // Cache dos Resultados

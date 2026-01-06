@@ -2,9 +2,11 @@
 .gradle
 
 # Ignore Gradle build output directory
-build
+build 
 
 # Ignore Gradle bin
 bin
+
+logs
 
 .vscode

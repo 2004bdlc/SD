@@ -133,7 +133,7 @@ public class RequestHandle implements Runnable {
                             size_bytes += e.write(aux_out);
                         }
                         if (size_bytes != 0) {
-                            request.out.writeInt(size_bytes+1);
+                            request.out.writeInt(size_bytes+1+4);
                             request.out.writeBoolean(true);
                             request.out.writeInt(r7.size());
                             request.out.write(aux_bytes.toByteArray());

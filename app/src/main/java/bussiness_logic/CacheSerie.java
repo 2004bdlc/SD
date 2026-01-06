@@ -42,6 +42,7 @@ public class CacheSerie {
             this.series.put(day, l);
             this.em_uso.put(day, 1);
             this.frequency.put(day,1);
+            this.cap_atual++;
         }
         else {
             List<Integer> aux = new ArrayList<>();
@@ -55,8 +56,13 @@ public class CacheSerie {
                 aux.sort( (a,b) -> Integer.compare(this.frequency.get(a),this.frequency.get(b)));
                 int r = aux.get(0);
                 this.series.remove(r);
+                this.em_uso.remove(r);
+                this.frequency.remove(r);
                 this.series.put(day,l);
+                this.em_uso.put(day, 1);
+                this.frequency.put(day,1);
             }
+
 
 
         }
@@ -64,8 +70,8 @@ public class CacheSerie {
 
     public void libertarUso(int last_days) {
         for (int r = 1; r <= last_days; r++) {
-            int aux = this.em_uso.get(r);
-            this.em_uso.put(r, aux--);
+            Integer aux = this.em_uso.get(r);
+            if (aux != null) this.em_uso.put(r, aux.intValue()-1);
         }
     }
 
