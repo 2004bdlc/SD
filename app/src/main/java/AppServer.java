@@ -24,6 +24,7 @@ public class AppServer {
                 String res = sc.nextLine();
                 if (res.equals("Yes")) {
                     gestao.novoDia();
+                    System.out.println("Dia Novo!");
                 } 
                 else {
                     System.out.println("i only accept Yes");

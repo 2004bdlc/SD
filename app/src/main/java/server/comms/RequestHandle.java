@@ -13,6 +13,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import bussiness_logic.Evento;
 import bussiness_logic.GestaoVendas;
 import utility.AInteger;
+import utility.Utilitys;
 
 public class RequestHandle implements Runnable {
     GestaoVendas gestao;
@@ -27,12 +28,6 @@ public class RequestHandle implements Runnable {
         this.request= r;
     }
 
-    private String readString(DataInputStream in) throws Exception{
-        int size = in.readInt();
-        byte[] bytes = in.readNBytes(size);
-        return new String(bytes);
-    }
-
     
     public void run() {
         try {
@@ -40,7 +35,7 @@ public class RequestHandle implements Runnable {
             System.out.println(this.request.type);
             switch (this.request.type) {
                 case ("adicionarVenda"):
-                    boolean r = this.gestao.adicionarVenda(this.readString(in),in.readDouble(),in.readInt());
+                    boolean r = this.gestao.adicionarVenda(Utilitys.readString(in),in.readDouble(),in.readInt());
                     this.request.l_out.lock();
                     try {
                         request.out.writeInt(request.number);
@@ -52,7 +47,7 @@ public class RequestHandle implements Runnable {
                     }
                     break;  
                 case ("autenticar") :
-                    int r2 = this.gestao.autenticar(this.readString(in),this.readString(in));
+                    int r2 = this.gestao.autenticar(Utilitys.readString(in),Utilitys.readString(in));
                     System.out.println("Before lock");
                     this.request.l_out.lock();
                     try {
@@ -67,7 +62,7 @@ public class RequestHandle implements Runnable {
                     }
                     break;
                 case ("getQuantidadesVendas") :
-                    int r3 = this.gestao.getQuantidadeVendas(this.readString(in),in.readInt());
+                    int r3 = this.gestao.getQuantidadeVendas(Utilitys.readString(in),in.readInt());
                     this.request.l_out.lock();
                     try {
                         request.out.writeInt(request.number);
@@ -80,7 +75,7 @@ public class RequestHandle implements Runnable {
                     }
                     break;
                 case ("getVolumeVendas") :
-                    double r4 = this.gestao.getVolumeVendas(this.readString(in),in.readInt());
+                    double r4 = this.gestao.getVolumeVendas(Utilitys.readString(in),in.readInt());
                     this.request.l_out.lock();
                     try {
                         request.out.writeInt(request.number);
@@ -93,7 +88,7 @@ public class RequestHandle implements Runnable {
                     }
                     break;
                 case ("getPrecoMedioVenda") :
-                    double r5 = this.gestao.getPrecoMedioVenda(this.readString(in),in.readInt());
+                    double r5 = this.gestao.getPrecoMedioVenda(Utilitys.readString(in),in.readInt());
                     this.request.l_out.lock();
                     try {
                         request.out.writeInt(request.number);
@@ -106,7 +101,7 @@ public class RequestHandle implements Runnable {
                     }
                     break;
                 case ("getPrecoMaximoVenda") :
-                    double r6 = this.gestao.getPrecoMaximoVenda(this.readString(in),in.readInt());
+                    double r6 = this.gestao.getPrecoMaximoVenda(Utilitys.readString(in),in.readInt());
                     this.request.l_out.lock();
                     try {
                         request.out.writeInt(request.number);
@@ -123,7 +118,7 @@ public class RequestHandle implements Runnable {
                     List<String> prods = new ArrayList<>();
                     int size = in.readInt();
                     for (int i = 0;i < size;i++ ) {
-                        String s = this.readString(in);
+                        String s = Utilitys.readString(in);
                         prods.add(s);
                     }
                     List<Evento> r7 = this.gestao.getEventosFiltrados(prods,in.readInt());
@@ -158,9 +153,16 @@ public class RequestHandle implements Runnable {
                     this.request.l_out.lock();
                     try {
                         request.out.writeInt(request.number);
-                        request.out.writeInt(produto.length()+4);
-                        request.out.writeInt(produto.length());
-                        request.out.write(produto.getBytes());
+                        if (produto != null) {
+                            request.out.writeInt(produto.length()+4+1);
+                            request.out.writeBoolean(true);
+                            request.out.writeInt(produto.length());
+                            request.out.write(produto.getBytes());
+                        }
+                        else {
+                            request.out.writeInt(1);
+                            request.out.writeBoolean(false);
+                        }
                         request.out.flush();
                     }finally {
                         this.request.l_out.unlock();
@@ -168,7 +170,7 @@ public class RequestHandle implements Runnable {
                     break;  
                 
                 case("vendasSimultaneas") :
-                    boolean r8 = this.gestao.vendasSimultaneas(this.readString(in),this.readString(in));
+                    boolean r8 = this.gestao.vendasSimultaneas(Utilitys.readString(in),Utilitys.readString(in));
                     this.request.l_out.lock();
                     try {
                         request.out.writeInt(request.number);

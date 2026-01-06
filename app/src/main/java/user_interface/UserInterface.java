@@ -161,7 +161,8 @@ public class UserInterface {
         System.out.print("Escolha uma opção: ");
 
         String escolha = scanner.nextLine();
-
+        Runnable r;
+        Thread t;
         switch (escolha) {
             case "1":
                 System.out.print("Produto 1: ");
@@ -170,16 +171,25 @@ public class UserInterface {
                 System.out.print("Produto 2: ");
                 String p2 = scanner.nextLine();
 
-                boolean resultado = batataUI.vendasSimultaneas(p1, p2);
-                System.out.println("Resultado: " + resultado);
+                r = (() -> {
+                    boolean resultado = batataUI.vendasSimultaneas(p1, p2);
+                    System.out.println("\nNotificação de Venda Simultanea dos produtos " + p1 + " e " + p2 + ": "+ resultado);
+                });
+
+                t = new Thread(r);
+                t.start();
                 break;
 
             case "2":
                 System.out.print("Número de vendas consecutivas: ");
                 int n = Integer.parseInt(scanner.nextLine());
+                r = (() -> {
+                    String res = batataUI.vendasConsecutivas(n);
+                    System.out.println("\nNotificação de Venda Consecutiva: " + res);
+                });
 
-                String res = batataUI.vendasConsecutivas(n);
-                System.out.println("Resultado: " + res);
+                t = new Thread(r);
+                t.start();
                 break;
 
             default:
