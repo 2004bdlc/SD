@@ -1,29 +1,21 @@
 package server.comms;
 
 import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
 import java.io.DataInputStream;
-import java.io.DataOutputStream;
-import java.io.EOFException;
-import java.io.IOException;
 import java.net.Socket;
 import java.util.concurrent.locks.ReentrantLock;
 
 import utility.BQueue;
 
 public class Receiver implements Runnable {
-    Socket s;   
     DataInputStream in;
-    DataOutputStream out;
     BQueue<Request> requests;
-    ReentrantLock l_out;
+    BQueue<byte[]> to_sender;
 
-    public Receiver(Socket s, BQueue<Request> requests) throws Exception {
-        this.s = s;
-        this.in = new DataInputStream(new BufferedInputStream(s.getInputStream()));
-        this.out = new DataOutputStream(new BufferedOutputStream(s.getOutputStream()));
+    public Receiver(DataInputStream in, BQueue<Request> requests,BQueue<byte[]> b) throws Exception {
+        this.in = in;
         this.requests = requests;
-        this.l_out = new ReentrantLock();
+        this.to_sender = b;
     }
 
     public void run() {
@@ -39,7 +31,7 @@ public class Receiver implements Runnable {
 
                     int size = this.in.readInt();
                     byte[] info = this.in.readNBytes(size);
-                    Request request = new Request(n_request, type, info, this.out,this.l_out);
+                    Request request = new Request(n_request, type, info,to_sender);
                     this.requests.add(request);
                     System.out.println("Request addded to buffer");
                 }

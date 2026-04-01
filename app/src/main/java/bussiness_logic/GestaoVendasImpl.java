@@ -267,27 +267,37 @@ public class GestaoVendasImpl implements GestaoVendas {
     }
 
     @Override
-    public List<Evento> getEventosFiltrados(List<String> products, int lastDays) {
+    public List<Evento> getEventosFiltrados(List<String> products, int lastDay) {
 
-        if (lastDays > maxDias) return new ArrayList<>();
-        if (lastDays > day-1) lastDays = day-1;
+        if (lastDay > maxDias) return new ArrayList<>();
+        if (lastDay > day-1) lastDay = day-1;
         global_Lock.readLock().lock();
         try {
-            List<List<Evento>> aux = diasAnteriores(lastDays);
+            List<Evento> dia;
+            this.previousDaysinCache.getLock().lock();
+            try {
+                dia =this.previousDaysinCache.getFromCache(lastDay);
+                if (dia == null) {
+                    dia = this.previousDaysinDisk.readSerieInFile(lastDay);
+                    this.previousDaysinCache.addToCache(lastDay,dia);
+                } 
+            }
+            finally {
+                this.previousDaysinCache.getLock().unlock();
+            }
         
             Set<String> filtro = new HashSet<>(products);
             List<Evento> res = new ArrayList<>();
 
-            for (List<Evento> dia : aux) {
-                for (Evento e : dia) {
-                    if (filtro.contains(e.getProduto())) {
-                        res.add(e);
-                    }
+            for (Evento e : dia) {
+                if (filtro.contains(e.getProduto())) {
+                    res.add(e);
                 }
             }
+
             this.previousDaysinCache.getLock().lock();
             try {
-                this.previousDaysinCache.libertarUso(lastDays);
+                this.previousDaysinCache.libertarUsoDiaEspec(lastDay);
             }
             finally {
                 this.previousDaysinCache.getLock().unlock();
@@ -373,7 +383,11 @@ public class GestaoVendasImpl implements GestaoVendas {
                 List<Evento> serie = this.previousDaysinCache.getFromCache(i);
                 if (serie == null) {
                     System.out.println("N encontrei serie em cache T_T");
+                    
+                    this.previousDaysinCache.getLock().unlock();
                     serie = this.previousDaysinDisk.readSerieInFile(i);
+                    this.previousDaysinCache.getLock().lock();
+
                     this.previousDaysinCache.addToCache(i, serie);
                 } 
                 else {
@@ -397,7 +411,7 @@ public class GestaoVendasImpl implements GestaoVendas {
                 entry.getLock().lock();
             }
             else {
-                cache.put(request+name+lastDays,new CacheEntry(null, request, name, lastDays));
+                cache.put(request+name+lastDays,new CacheEntry(null));
                 System.out.println("N encontrei na cache por isso eu vou calcular");
                 return -1;
             }

@@ -185,7 +185,8 @@ public class UserInterface {
                 int n = Integer.parseInt(scanner.nextLine());
                 r = (() -> {
                     String res = batataUI.vendasConsecutivas(n);
-                    System.out.println("\nNotificação de Venda Consecutiva: " + res);
+                    if (res == null) System.out.println("\nNotificação de Venda Consecutiva:null");
+                    else System.out.println("\nNotificação de Venda Consecutiva: " + res);
                 });
 
                 t = new Thread(r);

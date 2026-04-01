@@ -87,4 +87,8 @@ public class CacheSerie {
     }
 
 
+    public void libertarUsoDiaEspec(int day) {
+        Integer aux = this.em_uso.get(day);
+        if (aux != null) this.em_uso.put(day, aux.intValue()-1);
+    }
 }

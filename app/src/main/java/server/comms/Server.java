@@ -1,5 +1,9 @@
 package server.comms;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
 
@@ -14,7 +18,7 @@ public class Server implements Runnable{
     public Server(GestaoVendas gestao) throws Exception {
         ss = new ServerSocket(12345);
         requests = new BQueue<>();
-        thread_pool = new ServerThreadPool(20,requests,gestao);
+        thread_pool = new ServerThreadPool(1,requests,gestao);
     }
 
     public void run(){
@@ -25,9 +29,12 @@ public class Server implements Runnable{
             pool.start();
             while(true) {
                 Socket s = this.ss.accept();
+                BQueue<byte[]> res = new BQueue<>();
                 System.out.println("Received a new client");
-                Thread t = new Thread(new Receiver(s, requests));
+                Thread t = new Thread(new Receiver(new DataInputStream(new BufferedInputStream(s.getInputStream())), requests,res));
+                Thread t2 = new Thread(new Sender(new DataOutputStream(new BufferedOutputStream(s.getOutputStream())),res));
                 t.start();
+                t2.start();
 
             }
         }
